@@ -15,6 +15,9 @@ def _env(monkeypatch: pytest.MonkeyPatch, **values: str) -> None:
         "N8N_TOOLS_WEBHOOK_URL",
         "N8N_TOOLS_WEBHOOK_SECRET",
         "STEPSALES_MODEL",
+        "STEPSALES_AGENT_NAME",
+        "STEPSALES_GPTLIVE_BACKEND",
+        "OPENAI_API_KEY",
         "STEPSALES_TOOLS_TIMEOUT_S",
         "STEPSALES_MAX_CALL_SECONDS",
         "STEPSALES_TEST_CALLS_ONLY",
@@ -32,13 +35,15 @@ def _env(monkeypatch: pytest.MonkeyPatch, **values: str) -> None:
 BASE = {
     "N8N_TOOLS_WEBHOOK_URL": "https://n8n.example/webhook/x",
     "N8N_TOOLS_WEBHOOK_SECRET": "secret",
+    # GPT-Live läuft seit ADR-0015 standardmäßig direkt über OpenAI
+    "OPENAI_API_KEY": "sk-test-not-real",
 }
 
 
 @pytest.mark.parametrize(
     ("variant", "name", "model"),
     [
-        ("gptlive", "stepsales-gptlive", "openai/gpt-live-1"),
+        ("gptlive", "stepsales-gptlive", "openai/gpt-live-1.1"),
         ("gemini", "stepsales-gemini", "google/gemini-3.8-live"),
     ],
 )

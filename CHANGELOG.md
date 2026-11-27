@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung:
 
 ## [Unreleased]
 
+### Changed
+- GPT-Live auf `gpt-live-1.1` (ADR-0015). Standard-Backend ist jetzt `openai`, weil LiveKit Inference nur `gpt-live-1` anbietet. `inference` mit einem anderen Modell bricht beim Start ab. Neues optionales Secret `STEPSALES_AGENT_NAME` (nur im Web-Test), damit die 1.1-Kopie neben dem laufenden `stepsales-gptlive` getestet werden kann. `livekit.toml` ohne Agent-ID, damit kein bestehendes Deployment überschrieben wird. Dispatcher-Quelltext meldet `openai/gpt-live-1.1` (live in n8n noch nicht übernommen).
+
 ### Added
 - Lead-Pilot (#36): ADR-0014 mit Owner-Entscheidungen (kimeta + meinestadt über Apify, bundesweit) und Berufsfilter aus Indeed Hiring Lab (CC BY 4.0). Filterentwurf `n8n/workflows/config/berufsfilter.json`.
 - GPT-Live optional direkt über OpenAI mit eigenem Key: `STEPSALES_GPTLIVE_BACKEND=openai` und `OPENAI_API_KEY` (#30, ADR-0013).

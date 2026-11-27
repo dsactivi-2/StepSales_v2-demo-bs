@@ -8,6 +8,7 @@ Beide Agents laufen deshalb aus demselben Code als zwei Deployments, unterschied
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from typing import Literal
 
@@ -18,10 +19,11 @@ AGENT_NAMES: dict[Variant, str] = {
     "gemini": "stepsales-gemini",
 }
 
-# Modell-IDs laut LiveKit-Inference-Doku (verifiziert 2026-11-25):
-# https://docs.livekit.io/agents/models/realtime/gpt-live/ und .../realtime/gemini/
+# Modell-IDs (verifiziert 2026-11-27):
+# GPT-Live 1.1: developers.openai.com/api/docs/models/gpt-live-1.1 (nur über OpenAI direkt)
+# Gemini: docs.livekit.io/agents/models/realtime/gemini/
 DEFAULT_MODELS: dict[Variant, str] = {
-    "gptlive": "openai/gpt-live-1",
+    "gptlive": "openai/gpt-live-1.1",
     "gemini": "google/gemini-3.8-live",
 }
 
@@ -31,6 +33,17 @@ DEFAULT_VOICES: dict[Variant, str] = {
     "gptlive": "marin",
     "gemini": "Kore",
 }
+
+
+# GPT-Live-Modelle, die LiveKit Inference anbietet (Doku-Tabelle und SDK 1.9.0
+# ``OpenAIDuplexModels``, geprüft 2026-11-27). gpt-live-1.1 fehlt dort und läuft nur mit
+# STEPSALES_GPTLIVE_BACKEND=openai.
+INFERENCE_GPTLIVE_MODELS: frozenset[str] = frozenset({"openai/gpt-live-1"})
+
+
+# Ein Test-Deployment (z. B. gpt-live-1.1 neben dem laufenden gpt-live-1) braucht einen
+# eigenen Namen, sonst verteilt LiveKit Dispatches zufällig auf beide (ADR-0015).
+AGENT_NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{2,62}$")
 
 
 class ConfigError(ValueError):
@@ -73,9 +86,9 @@ class Settings:
     test_calls_only: bool
     # Browser-Test ohne SIP und mit simulierten Tools (docs/runbooks/deploy-agents.md)
     web_test: bool = False
-    # GPT-Live: "inference" = LiveKit Inference (Guthaben LiveKit), "openai" = direkt mit
-    # eigenem OPENAI_API_KEY (ADR-0013). Gemini nutzt immer LiveKit Inference.
-    gptlive_backend: str = "inference"
+    # GPT-Live: "openai" = direkt mit eigenem OPENAI_API_KEY (ADR-0013, Default seit
+    # ADR-0015), "inference" = LiveKit Inference (nur gpt-live-1). Gemini nutzt immer Inference.
+    gptlive_backend: str = "openai"
 
     @property
     def is_gptlive(self) -> bool:
@@ -108,12 +121,33 @@ def load_settings() -> Settings:
         if not url.startswith("https://") and not url.startswith("http://localhost"):
             raise ConfigError("N8N_TOOLS_WEBHOOK_URL muss https verwenden")
 
-    gptlive_backend = (_env("STEPSALES_GPTLIVE_BACKEND", "inference") or "inference").lower()
+    # Default "openai": gpt-live-1.1 gibt es nicht über LiveKit Inference (ADR-0015)
+    gptlive_backend = (_env("STEPSALES_GPTLIVE_BACKEND", "openai") or "openai").lower()
     if gptlive_backend not in ("inference", "openai"):
         raise ConfigError("STEPSALES_GPTLIVE_BACKEND muss 'inference' oder 'openai' sein")
     if variant == "gptlive" and gptlive_backend == "openai" and not _env("OPENAI_API_KEY"):
         # fail-fast beim Start statt Abbruch mitten im ersten Gespräch
         raise ConfigError("STEPSALES_GPTLIVE_BACKEND=openai braucht das Secret OPENAI_API_KEY")
+    model = _env("STEPSALES_MODEL", DEFAULT_MODELS[variant]) or DEFAULT_MODELS[variant]
+    if variant == "gptlive" and gptlive_backend == "inference":
+        prefixed = model if "/" in model else f"openai/{model}"
+        if prefixed not in INFERENCE_GPTLIVE_MODELS:
+            # fail-fast: LiveKit Inference würde die Session erst beim Anruf ablehnen
+            raise ConfigError(
+                f"{model} gibt es nicht über LiveKit Inference; "
+                "STEPSALES_GPTLIVE_BACKEND=openai setzen oder STEPSALES_MODEL=openai/gpt-live-1"
+            )
+
+    agent_name = _env("STEPSALES_AGENT_NAME", AGENT_NAMES[variant]) or AGENT_NAMES[variant]
+    if not AGENT_NAME_PATTERN.match(agent_name):
+        raise ConfigError("STEPSALES_AGENT_NAME: nur a-z, 0-9 und '-', 3–63 Zeichen")
+    if agent_name not in AGENT_NAMES.values() and not web_test:
+        # fail-closed: n8n (agent-tools) und Airtable (Leads.Agent) kennen nur die
+        # Standardnamen; Telefonie mit einem fremden Namen würde jeden Tool-Call ablehnen
+        raise ConfigError(
+            f"STEPSALES_AGENT_NAME={agent_name} nur mit STEPSALES_WEB_TEST=true "
+            "(n8n/Airtable kennen den Namen nicht)"
+        )
 
     langfuse = all(
         _env(k) for k in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL")
@@ -121,8 +155,8 @@ def load_settings() -> Settings:
 
     return Settings(
         variant=variant,
-        agent_name=AGENT_NAMES[variant],
-        model=_env("STEPSALES_MODEL", DEFAULT_MODELS[variant]) or DEFAULT_MODELS[variant],
+        agent_name=agent_name,
+        model=model,
         voice=_env("STEPSALES_VOICE", DEFAULT_VOICES[variant]) or DEFAULT_VOICES[variant],
         backend_model=_env("STEPSALES_GPTLIVE_BACKEND_MODEL"),
         tools_webhook_url=url,

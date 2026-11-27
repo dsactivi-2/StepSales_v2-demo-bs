@@ -12,6 +12,14 @@
 
 **GPT-Live über eigenen OpenAI-Key ([ADR-0013](../adr/0013-gptlive-direkt-ueber-openai.md)):** `OPENAI_API_KEY` im Dashboard als Secret eintragen, dann `lk agent update-secrets -y --secrets STEPSALES_GPTLIVE_BACKEND=openai`. Zurück: `…=inference`.
 
+**Upgrade auf gpt-live-1.1 ([ADR-0015](../adr/0015-upgrade-auf-gpt-live-1-1.md)):** Zuerst als zweites Deployment neben `CA_hsZnEzmbGUk9` testen, dann umschalten.
+
+1. Im Ordner `agent/`: `lk agent create` (legt einen neuen Agent an, `livekit.toml` hat bewusst keine ID). Secrets wie beim Web-Test, zusätzlich `STEPSALES_VARIANT=gptlive`, `STEPSALES_WEB_TEST=true`, `STEPSALES_AGENT_NAME=stepsales-gptlive-11`, `OPENAI_API_KEY`, gleiche `STEPSALES_VOICE` wie das laufende Deployment.
+2. Plan-Grenze prüfen: Laufen GPT-Live und Gemini schon, ist ein drittes Deployment evtl. nicht erlaubt (`maximum number of agents reached`). Dann vorübergehend Gemini pausieren oder direkt Schritt 4.
+3. Test: `lk agent simulate audio --agent-name stepsales-gptlive-11 --scenarios simulations/webtest.yaml -y` und Agent Console. In den OpenAI-Logs prüfen, dass die Session `gpt-live-1.1` meldet.
+4. Umschalten des bestehenden Deployments ohne neuen Code: `lk agent update-secrets -y --secrets STEPSALES_MODEL=gpt-live-1.1` (Backend steht dort schon auf `openai`). Zurück: `…STEPSALES_MODEL=openai/gpt-live-1`.
+5. Nach dem Umschalten das Test-Deployment löschen (`lk agent delete`, nur nach Bestätigung).
+
 **Inference-Guthaben:** Am 2026-11-26 ist das Realtime-Kontingent des Projekts ausgelaufen (`Realtime (sts) credit quota exhausted`, 429). Ohne Guthaben bricht jede Session sofort ab, auch in der Agent Console. Lösung: Plan erhöhen oder auf den nächsten Abrechnungszyklus warten.
 
 **Grenze des LiveKit-Plans:** Das Projekt erlaubt derzeit **1 Agent** (`maximum number of agents reached (1/1)`). Für den A/B-Betrieb mit zwei gleichzeitig laufenden Agents braucht es einen höheren Plan (offener Punkt in `docs/PLAN.md`). Bis dahin lässt sich das eine Deployment zwischen den Varianten umschalten (unten).

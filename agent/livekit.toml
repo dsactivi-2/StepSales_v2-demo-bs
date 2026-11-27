@@ -1,5 +1,6 @@
 [project]
   subdomain = "stepsalesv2-walghbs5"
 
-[agent]
-  id = "CA_hsZnEzmbGUk9"
+# Kein [agent]-Block: Diese Kopie (gpt-live-1.1, ADR-0015) darf das laufende Deployment
+# CA_hsZnEzmbGUk9 (gpt-live-1) nicht überschreiben. `lk agent create` legt einen neuen
+# Agent an und schreibt dessen ID hier hinein.

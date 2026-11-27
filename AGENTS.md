@@ -8,7 +8,7 @@ Zwei deutschsprachige Outbound-Telesales-Voice-Agents für **StepSales** verkauf
 
 | Agent | Modell | LiveKit-Agent-Name |
 | --- | --- | --- |
-| A | OpenAI `gpt-live-1` | `stepsales-gptlive` |
+| A | OpenAI `gpt-live-1.1` (direkt über OpenAI, ADR-0015) | `stepsales-gptlive` |
 | B | Google `gemini-3.8-live` | `stepsales-gemini` |
 
 Gleiche Aufgabe, gleiche Tools, gleicher Prompt, gleicher Lead-Pool. Unterschied nur im Modell (A/B-Vergleich, [ADR-0003](docs/adr/0003-zwei-agents-eine-codebasis.md)).

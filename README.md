@@ -2,7 +2,7 @@
 
 Deutschsprachige KI-Telesales-Agents für Multiposting-Pakete auf **LiveKit Cloud**, gesteuert über **n8n** mit **Airtable** als Datenspeicher.
 
-- Agent A: OpenAI `gpt-live-1`
+- Agent A: OpenAI `gpt-live-1.1` (direkt über OpenAI, [ADR-0015](docs/adr/0015-upgrade-auf-gpt-live-1-1.md))
 - Agent B: Google `gemini-3.8-live`
 - Beide: gleiche Aufgabe, gleiche Tools, gleicher Lead-Pool (A/B-Vergleich)
 

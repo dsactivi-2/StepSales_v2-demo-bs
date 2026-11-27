@@ -8,7 +8,7 @@ Zwei deutschsprachige Outbound-Telesales-Voice-Agents auf LiveKit Cloud, die Mul
 
 | Agent | Modell | LiveKit-Agent-Name |
 | --- | --- | --- |
-| A | OpenAI `gpt-live-1` (Vollduplex) | `stepsales-gptlive` |
+| A | OpenAI `gpt-live-1.1` (Vollduplex, ADR-0015) | `stepsales-gptlive` |
 | B | Google `gemini-3.8-live` | `stepsales-gemini` |
 
 ## Entscheidungen (von Denis, 2026-11-25)
