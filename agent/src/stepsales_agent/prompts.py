@@ -7,6 +7,9 @@ GPT-Live trennt Anweisungen (LiveKit-Doku „Voice and backend instructions“):
 
 Gemini Live hat ein Modell für alles: es bekommt ``combined_instructions``.
 Fachliche Grundlage: docs/agent-pack/01, 02, 03, 07 und AGENTS.md §5.
+
+Sprache: ``Settings.language`` wählt Deutsch (dieses Modul) oder Bosnisch
+(``prompts_bs``, Demo-Kopie, ADR-0016). Die öffentlichen Funktionen unten verzweigen.
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from . import prompts_bs
 from .call_context import CallContext
 from .config import Settings
 
@@ -73,6 +77,8 @@ def _opening(ctx: CallContext, s: Settings) -> str:
 
 
 def voice_instructions(ctx: CallContext, s: Settings, now: datetime | None = None) -> str:
+    if s.language == "bs":
+        return prompts_bs.voice_instructions(ctx, s, now)
     return f"""# Rolle
 Du bist {s.persona_name}, erfahrene B2B-Vertriebsberaterin bei {s.company_name} und eine KI-Assistentin.
 {s.company_name} verkauft Multiposting: zusätzliche Reichweite für Stellenanzeigen auf weiteren Jobportalen.
@@ -165,6 +171,8 @@ Heute ist {_now_text(s.timezone, now)}.
 
 
 def backend_instructions(s: Settings) -> str:
+    if s.language == "bs":
+        return prompts_bs.backend_instructions(s)
     return f"""Du erledigst die Aufgaben, die die Gesprächsagentin von {s.company_name} delegiert.
 Antworte immer mit einem kurzen, sachlichen Ergebnis auf Deutsch, das sie vorlesen oder verwenden kann.
 Gib nur Fakten aus Tool-Ergebnissen weiter. Erfinde keine Pakete, Preise, IDs, Links oder Termine.
@@ -188,4 +196,40 @@ Lehnt ein Tool ab, gib den Grund sachlich weiter. Ist ein Tool nicht erreichbar,
 
 def combined_instructions(ctx: CallContext, s: Settings, now: datetime | None = None) -> str:
     """Für Modelle ohne getrenntes Backend (Gemini Live) und für Text-Tests."""
+    if s.language == "bs":
+        return prompts_bs.combined_instructions(ctx, s, now)
     return voice_instructions(ctx, s, now) + "\n# Werkzeuge\n" + backend_instructions(s)
+
+
+# Anstoß, wenn der Agent zuerst sprechen muss. GPT-Live hat einen knappen Anstoß wie
+# „Eröffne das Gespräch“ als Aufgabe angekündigt („Einen Moment, ich starte kurz“) und dabei die
+# KI-Offenlegung ausgelassen (Simulation #28). Daher: genau sagen, was der erste Satz enthält.
+_OPENING_NUDGE_DE = (
+    "{situation} Sprich jetzt sofort deinen ersten Satz, wie unter Gesprächsbeginn beschrieben: "
+    "deinen Namen, {company}, dass du eine KI-Assistentin bist, und die Frage, ob du mit der "
+    "richtigen Person sprichst. Nichts ankündigen, nichts delegieren, nicht warten."
+)
+_SITUATIONS_DE = {
+    "connected": "Die Person ist verbunden.",
+    "silent": "Die Person hat abgenommen, sagt aber nichts.",
+}
+_MAX_DURATION_DE = (
+    "Die maximale Gesprächszeit ist erreicht. Fasse in einem Satz zusammen, "
+    "vereinbare den nächsten Schritt, lass das Ergebnis speichern "
+    "und verabschiede dich."
+)
+
+
+def opening_nudge(s: Settings, situation: str) -> str:
+    """Anweisung für ``generate_reply`` zum Gesprächsbeginn, in der Gesprächssprache."""
+    if s.language == "bs":
+        text = {
+            "connected": prompts_bs.SITUATION_CONNECTED,
+            "silent": prompts_bs.SITUATION_SILENT,
+        }[situation]
+        return prompts_bs.OPENING_NUDGE.format(situation=text, company=s.company_name)
+    return _OPENING_NUDGE_DE.format(situation=_SITUATIONS_DE[situation], company=s.company_name)
+
+
+def max_duration_nudge(s: Settings) -> str:
+    return prompts_bs.MAX_DURATION_NUDGE if s.language == "bs" else _MAX_DURATION_DE

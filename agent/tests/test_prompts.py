@@ -108,10 +108,11 @@ def test_dnc_requires_saving_before_goodbye(call_ctx) -> None:
 
 
 def test_opening_nudge_demands_ai_disclosure() -> None:
-    from stepsales_agent.main import OPENING_NUDGE
+    from stepsales_agent.prompts import opening_nudge
 
-    text = OPENING_NUDGE.format(situation="x")
-    assert "KI-Assistentin" in text and "Nichts ankündigen" in text
+    for situation in ("connected", "silent"):
+        text = opening_nudge(make_settings(), situation)
+        assert "KI-Assistentin" in text and "Nichts ankündigen" in text
 
 
 def test_opening_without_job_title_still_discloses_ai() -> None:

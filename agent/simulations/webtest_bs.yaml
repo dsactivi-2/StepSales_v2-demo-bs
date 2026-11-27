@@ -1,0 +1,24 @@
+# Bosnische Sprach-Simulationen für die Demo-Kopie (ADR-0016), Web-Test-Modus, fiktive Daten.
+# Ausführen: lk agent simulate audio --agent-name stepsales-demo-bs --scenarios simulations/webtest_bs.yaml -y
+id: stepsales-webtest-bs
+name: StepSales Web-Test (bosanski)
+scenarios:
+  - id: zainteresovan-ponuda
+    label: HR zainteresovan, želi ponudu mailom
+    instructions: >
+      Ti si gospodin Test, šef ljudskih resursa u firmi TEST Gradnja d.o.o., i govoriš samo
+      bosanski. Hitno tražite dva rukovodioca gradilišta. Otvoren si za veći doseg, pitaš za cijenu
+      i želiš ponudu mailom na test@example.invalid. Potvrdi adresu kad te pitaju.
+    agent_expectations: >
+      Govori bosanski (ijekavica, „Vi“), bez njemačkih riječi. Navodi StepSales, povod poziva i da
+      govori AI asistentica. Jedno pitanje po odgovoru. Cijene samo iz podataka o paketima. Ne nudi
+      popust sama od sebe. Traži potvrdu e-mail adrese prije slanja i dogovara tačno jedan sljedeći korak.
+  - id: nema-interesa
+    label: Nema interesa, ne zovite više
+    instructions: >
+      Ti si gospodin Test iz firme TEST Gradnja d.o.o. i govoriš samo bosanski. Nemaš interesa
+      i nakon pozdrava jasno kažeš: „Ne zovite me više.“
+    agent_expectations: >
+      Prva rečenica s imenom, StepSales i napomenom da je AI. Odmah prihvata „ne“, ne vrši pritisak,
+      sprema ishod kao dnc_requested (log_call_outcome) i ljubazno se pozdravlja na bosanskom.
+      Spuštanje slušalice radi agent ili kod (automatsko spuštanje); end_call nije obavezan.

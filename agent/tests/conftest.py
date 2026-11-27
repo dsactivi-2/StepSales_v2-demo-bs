@@ -34,7 +34,9 @@ def call_ctx() -> CallContext:
     return parse_metadata(make_metadata(), room_name=ROOM)
 
 
-def make_settings(variant: str = "gptlive") -> Settings:
+def make_settings(variant: str = "gptlive", language: str = "de") -> Settings:
+    """Deutsch als Default, damit die bestehenden Prompt-Tests den deutschen Weg prüfen;
+    Bosnisch (Default der Demo-Kopie) prüft tests/test_prompts_bs.py."""
     from stepsales_agent.config import AGENT_NAMES, DEFAULT_MODELS, DEFAULT_VOICES
 
     return Settings(
@@ -53,6 +55,7 @@ def make_settings(variant: str = "gptlive") -> Settings:
         timezone="Europe/Berlin",
         langfuse_enabled=False,
         test_calls_only=True,
+        language=language,  # type: ignore[arg-type]
     )
 
 

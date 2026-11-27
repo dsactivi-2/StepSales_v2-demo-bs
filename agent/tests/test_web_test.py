@@ -129,3 +129,9 @@ def test_web_test_true_is_case_insensitive(monkeypatch) -> None:
     monkeypatch.setenv("STEPSALES_WEB_TEST", "TRUE")
     assert load_settings().web_test is True
     assert load_settings().tools_webhook_url == ""
+
+
+def test_default_metadata_bosnian_lead_is_fictive() -> None:
+    call = parse_metadata(default_metadata(ROOM, "bs"), room_name=ROOM)
+    assert call.test is True
+    assert call.lead.firma.startswith("TEST ")

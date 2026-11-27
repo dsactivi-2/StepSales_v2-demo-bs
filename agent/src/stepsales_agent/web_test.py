@@ -42,7 +42,26 @@ TEST_PACKAGES: list[dict[str, Any]] = [
 ]
 
 
-def default_metadata(room_name: str) -> str:
+_TEST_LEADS: dict[str, dict[str, str]] = {
+    "de": {
+        "firma": "TEST Musterbau GmbH",
+        "ansprechpartner": "Herr Test",
+        "rolle": "HR-Leitung",
+        "anzeigen_titel": "Bauleiter (m/w/d)",
+        "quelle_portal": "TEST-Portal",
+    },
+    # Demo-Kopie auf Bosnisch (ADR-0016); ebenso fiktiv
+    "bs": {
+        "firma": "TEST Gradnja d.o.o.",
+        "ansprechpartner": "gospodin Test",
+        "rolle": "šef ljudskih resursa",
+        "anzeigen_titel": "Rukovodilac gradilišta",
+        "quelle_portal": "TEST-Portal",
+    },
+}
+
+
+def default_metadata(room_name: str, language: str = "de") -> str:
     """Fiktiver Lead, wenn das Browser-Token keine Job-Metadaten mitbringt."""
     return json.dumps(
         {
@@ -51,13 +70,7 @@ def default_metadata(room_name: str) -> str:
             "phone_number": "+4930000000000",
             "call_id": room_name,
             "call_type": "erstgespraech",
-            "lead": {
-                "firma": "TEST Musterbau GmbH",
-                "ansprechpartner": "Herr Test",
-                "rolle": "HR-Leitung",
-                "anzeigen_titel": "Bauleiter (m/w/d)",
-                "quelle_portal": "TEST-Portal",
-            },
+            "lead": _TEST_LEADS.get(language, _TEST_LEADS["de"]),
             "test": True,
         }
     )

@@ -16,6 +16,9 @@ def _env(monkeypatch: pytest.MonkeyPatch, **values: str) -> None:
         "N8N_TOOLS_WEBHOOK_SECRET",
         "STEPSALES_MODEL",
         "STEPSALES_AGENT_NAME",
+        "STEPSALES_LANGUAGE",
+        "STEPSALES_PERSONA_NAME",
+        "STEPSALES_TIMEZONE",
         "STEPSALES_GPTLIVE_BACKEND",
         "OPENAI_API_KEY",
         "STEPSALES_TOOLS_TIMEOUT_S",
@@ -28,6 +31,8 @@ def _env(monkeypatch: pytest.MonkeyPatch, **values: str) -> None:
         "LANGFUSE_BASE_URL",
     ):
         monkeypatch.delenv(key, raising=False)
+    # Diese Tests prüfen den Produktionsweg (Deutsch, Telefonie); Bosnisch nur im Web-Test
+    monkeypatch.setenv("STEPSALES_LANGUAGE", "de")
     for key, value in values.items():
         monkeypatch.setenv(key, value)
 
@@ -194,3 +199,56 @@ def test_zweittermin_accepts_previous_summary() -> None:
 def test_e164_bounds_and_whitespace_are_accepted(phone: str) -> None:
     ctx = parse_metadata(make_metadata(phone_number=phone), room_name=ROOM)
     assert ctx.phone_number == phone.strip()
+
+
+def test_language_defaults_to_bosnian_demo(monkeypatch) -> None:
+    # Demo-Kopie (ADR-0016)
+    _env(monkeypatch, STEPSALES_VARIANT="gptlive", STEPSALES_WEB_TEST="true", **BASE)
+    monkeypatch.delenv("STEPSALES_LANGUAGE")
+    s = load_settings()
+    assert (s.language, s.persona_name, s.timezone) == ("bs", "Amina", "Europe/Sarajevo")
+    assert s.agent_name == "stepsales-demo-bs"
+
+
+def test_bosnian_refused_outside_web_test(monkeypatch) -> None:
+    _env(monkeypatch, STEPSALES_VARIANT="gptlive", STEPSALES_LANGUAGE="bs", **BASE)
+    with pytest.raises(ConfigError, match="STEPSALES_WEB_TEST"):
+        load_settings()
+
+
+@pytest.mark.parametrize("name", ["stepsales-gptlive", "stepsales-gemini"])
+def test_bosnian_demo_never_uses_production_name(monkeypatch, name) -> None:
+    _env(
+        monkeypatch,
+        STEPSALES_VARIANT="gptlive",
+        STEPSALES_LANGUAGE="bs",
+        STEPSALES_WEB_TEST="true",
+        STEPSALES_AGENT_NAME=name,
+        **BASE,
+    )
+    with pytest.raises(ConfigError, match="Produktions-Agent"):
+        load_settings()
+
+
+def test_language_de_keeps_german_defaults(monkeypatch) -> None:
+    _env(monkeypatch, STEPSALES_VARIANT="gptlive", STEPSALES_LANGUAGE="DE", **BASE)
+    s = load_settings()
+    assert (s.language, s.persona_name, s.timezone) == ("de", "Lena Berger", "Europe/Berlin")
+
+
+def test_persona_and_timezone_override_language_defaults(monkeypatch) -> None:
+    _env(
+        monkeypatch,
+        STEPSALES_VARIANT="gptlive",
+        STEPSALES_PERSONA_NAME="Lejla",
+        STEPSALES_TIMEZONE="Europe/Berlin",
+        **BASE,
+    )
+    s = load_settings()
+    assert (s.persona_name, s.timezone) == ("Lejla", "Europe/Berlin")
+
+
+def test_unknown_language_fails_fast(monkeypatch) -> None:
+    _env(monkeypatch, STEPSALES_VARIANT="gptlive", STEPSALES_LANGUAGE="hr", **BASE)
+    with pytest.raises(ConfigError, match="STEPSALES_LANGUAGE"):
+        load_settings()

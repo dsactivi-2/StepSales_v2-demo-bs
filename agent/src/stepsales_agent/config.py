@@ -13,6 +13,13 @@ from dataclasses import dataclass
 from typing import Literal
 
 Variant = Literal["gptlive", "gemini"]
+Language = Literal["bs", "de"]
+# Demo-Kopie (ADR-0016): Standard Bosnisch, Deutsch bleibt per STEPSALES_LANGUAGE=de testbar
+DEFAULT_LANGUAGE: Language = "bs"
+DEFAULT_PERSONA: dict[Language, str] = {"bs": "Amina", "de": "Lena Berger"}
+DEFAULT_TIMEZONE: dict[Language, str] = {"bs": "Europe/Sarajevo", "de": "Europe/Berlin"}
+# Die bosnische Demo läuft nie unter einem Produktionsnamen (ADR-0016)
+DEMO_AGENT_NAME_BS = "stepsales-demo-bs"
 
 AGENT_NAMES: dict[Variant, str] = {
     "gptlive": "stepsales-gptlive",
@@ -29,6 +36,9 @@ DEFAULT_MODELS: dict[Variant, str] = {
 
 # Stimmen: GPT-Live-Stimmen aus GPTLiveVoices (SDK 1.8.13), Gemini-Stimmen aus der
 # Google-Voice-Liste. Weiblich passend zur Persona; per Hörtest final festlegen.
+# Bosnisch: OpenAI hat keine bosnische (südslawische) Stimme (Stimmenliste „Managing
+# sessions“, geprüft 2026-11-27). marin ist der OpenAI-Standard und wie bei Lina gesetzt;
+# Alternativen für den Hörtest: juni, nuri (deutsch, natürlich), gleam (Ankündigung ADR-0016).
 DEFAULT_VOICES: dict[Variant, str] = {
     "gptlive": "marin",
     "gemini": "Kore",
@@ -86,6 +96,7 @@ class Settings:
     test_calls_only: bool
     # Browser-Test ohne SIP und mit simulierten Tools (docs/runbooks/deploy-agents.md)
     web_test: bool = False
+    language: Language = DEFAULT_LANGUAGE
     # GPT-Live: "openai" = direkt mit eigenem OPENAI_API_KEY (ADR-0013, Default seit
     # ADR-0015), "inference" = LiveKit Inference (nur gpt-live-1). Gemini nutzt immer Inference.
     gptlive_backend: str = "openai"
@@ -138,7 +149,22 @@ def load_settings() -> Settings:
                 "STEPSALES_GPTLIVE_BACKEND=openai setzen oder STEPSALES_MODEL=openai/gpt-live-1"
             )
 
-    agent_name = _env("STEPSALES_AGENT_NAME", AGENT_NAMES[variant]) or AGENT_NAMES[variant]
+    language_raw = (_env("STEPSALES_LANGUAGE", DEFAULT_LANGUAGE) or DEFAULT_LANGUAGE).lower()
+    if language_raw not in DEFAULT_PERSONA:
+        raise ConfigError("STEPSALES_LANGUAGE muss 'bs' oder 'de' sein")
+    language: Language = language_raw  # type: ignore[assignment]
+
+    if language == "bs" and not web_test:
+        # Demo-/Testkopie: Bosnisch nie mit Telefonie, n8n oder Airtable (ADR-0016)
+        raise ConfigError("STEPSALES_LANGUAGE=bs ist nur mit STEPSALES_WEB_TEST=true erlaubt")
+    default_name = DEMO_AGENT_NAME_BS if language == "bs" else AGENT_NAMES[variant]
+    agent_name = _env("STEPSALES_AGENT_NAME", default_name) or default_name
+    if language == "bs" and agent_name in AGENT_NAMES.values():
+        # sonst teilt sich die Demo Dispatches mit dem laufenden Agent gleichen Namens
+        raise ConfigError(
+            f"STEPSALES_AGENT_NAME={agent_name} gehört einem Produktions-Agent; "
+            "die bosnische Demo braucht einen eigenen Namen"
+        )
     if not AGENT_NAME_PATTERN.match(agent_name):
         raise ConfigError("STEPSALES_AGENT_NAME: nur a-z, 0-9 und '-', 3–63 Zeichen")
     if agent_name not in AGENT_NAMES.values() and not web_test:
@@ -165,11 +191,12 @@ def load_settings() -> Settings:
         sip_outbound_trunk_id=trunk,
         max_call_seconds=_env_float("STEPSALES_MAX_CALL_SECONDS", 600.0),
         company_name=_env("STEPSALES_COMPANY_NAME", "StepSales") or "StepSales",
-        persona_name=_env("STEPSALES_PERSONA_NAME", "Lena Berger") or "Lena Berger",
-        timezone=_env("STEPSALES_TIMEZONE", "Europe/Berlin") or "Europe/Berlin",
+        persona_name=_env("STEPSALES_PERSONA_NAME") or DEFAULT_PERSONA[language],
+        timezone=_env("STEPSALES_TIMEZONE") or DEFAULT_TIMEZONE[language],
         langfuse_enabled=langfuse,
         # bis zum Pilot (Stufe 6) nimmt der Agent nur Testanrufe an – zusätzlich zum Dispatcher
         test_calls_only=(_env("STEPSALES_TEST_CALLS_ONLY", "true") or "true").lower() != "false",
         web_test=web_test,
         gptlive_backend=gptlive_backend,
+        language=language,
     )

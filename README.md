@@ -1,4 +1,6 @@
-# StepSales v2
+# StepSales v2 – bosnische Demo (gpt-live-1.1)
+
+> **Demo- und Testkopie** ([ADR-0016](docs/adr/0016-bosnische-demo-kopie.md)): spricht Bosnisch, läuft nur im Web-Test (simulierte Tools, keine Anrufe) als `stepsales-demo-bs`. Löscht und überschreibt nichts am laufenden StepSales-Betrieb.
 
 Deutschsprachige KI-Telesales-Agents für Multiposting-Pakete auf **LiveKit Cloud**, gesteuert über **n8n** mit **Airtable** als Datenspeicher.
 

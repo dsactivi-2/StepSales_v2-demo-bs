@@ -22,6 +22,7 @@ def _env(monkeypatch: pytest.MonkeyPatch, **values: str) -> None:
     ):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("STEPSALES_WEB_TEST", "true")
+    monkeypatch.setenv("STEPSALES_LANGUAGE", "de")  # Backend-Tests sprachunabhängig
     for key, value in values.items():
         monkeypatch.setenv(key, value)
 

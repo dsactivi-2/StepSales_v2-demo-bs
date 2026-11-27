@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung:
 
 ## [Unreleased]
 
+### Added
+- Bosnische Demo-Kopie (ADR-0016): `STEPSALES_LANGUAGE=bs|de` (Default `bs`), Prompts `prompts_bs.py` (Ijekavica, „Vi“), bosnische Anstöße, Persona `Amina`, Zeitzone `Europe/Sarajevo`, fiktiver bosnischer Test-Lead, bosnische DNC-Erkennung, Simulationen `simulations/webtest_bs.yaml`. Schutz: `bs` nur im Web-Test und nie unter Produktionsnamen (Default `stepsales-demo-bs`).
+
 ### Changed
 - GPT-Live auf `gpt-live-1.1` (ADR-0015). Standard-Backend ist jetzt `openai`, weil LiveKit Inference nur `gpt-live-1` anbietet. `inference` mit einem anderen Modell bricht beim Start ab. Neues optionales Secret `STEPSALES_AGENT_NAME` (nur im Web-Test), damit die 1.1-Kopie neben dem laufenden `stepsales-gptlive` getestet werden kann. `livekit.toml` ohne Agent-ID, damit kein bestehendes Deployment überschrieben wird. Dispatcher-Quelltext meldet `openai/gpt-live-1.1` (live in n8n noch nicht übernommen).
 

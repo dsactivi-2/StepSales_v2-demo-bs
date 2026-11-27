@@ -63,3 +63,35 @@ def test_agent_speech_never_triggers_dnc() -> None:
     technical = {"outcome": "failed", "reason": "x"}
     on_conversation_item(_item("assistant", "Wir rufen Sie nicht mehr an."), technical)
     assert fallback_outcome(technical) == ("failed", "x")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Ne zovite me više, molim Vas.",
+        "Nemojte me više zvati.",
+        "Molim Vas, više me ne zovite.",
+        "Ne želim da me zovete.",
+        "Prestanite me zvati!",
+        "Izbrišite moj broj.",
+        "Skinite nas sa liste.",
+        "Obrišite naše podatke iz baze.",
+    ],
+)
+def test_detects_bosnian_dnc(text: str) -> None:
+    # Demo-Kopie auf Bosnisch (ADR-0016)
+    assert detects_dnc(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Ne zovite me sutra, zovite u ponedjeljak.",
+        "Nemam interesa.",
+        "Izbrišite moj stari oglas.",
+        "Zovite me opet u četvrtak.",
+        "Ne znam više šta da kažem.",
+    ],
+)
+def test_ignores_bosnian_non_dnc(text: str) -> None:
+    assert not detects_dnc(text)

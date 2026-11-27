@@ -1,6 +1,6 @@
 # Sprach-Simulationen gegen ein Deployment im Web-Test-Modus (simulierte Tools, fiktive Daten).
 # Ausführen: lk agent simulate audio --agent-name stepsales-gptlive --scenarios simulations/webtest.yaml -y
-# 1.1-Kopie im Web-Test (ADR-0015): --agent-name stepsales-gptlive-11 --scenarios simulations/webtest.yaml -y
+# Bosnische Demo: simulations/webtest_bs.yaml mit --agent-name stepsales-demo-bs (ADR-0016)
 id: stepsales-webtest
 name: StepSales Web-Test
 scenarios:

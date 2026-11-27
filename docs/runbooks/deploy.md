@@ -12,13 +12,13 @@
 
 **GPT-Live über eigenen OpenAI-Key ([ADR-0013](../adr/0013-gptlive-direkt-ueber-openai.md)):** `OPENAI_API_KEY` im Dashboard als Secret eintragen, dann `lk agent update-secrets -y --secrets STEPSALES_GPTLIVE_BACKEND=openai`. Zurück: `…=inference`.
 
-**Upgrade auf gpt-live-1.1 ([ADR-0015](../adr/0015-upgrade-auf-gpt-live-1-1.md)):** Zuerst als zweites Deployment neben `CA_hsZnEzmbGUk9` testen, dann umschalten.
+**Bosnische Demo mit gpt-live-1.1 ([ADR-0015](../adr/0015-upgrade-auf-gpt-live-1-1.md), [ADR-0016](../adr/0016-bosnische-demo-kopie.md)):** Eigenes Deployment neben `CA_hsZnEzmbGUk9`. Es löscht und überschreibt nichts: Der Code verweigert Bosnisch ohne `STEPSALES_WEB_TEST=true` und unter den Produktionsnamen `stepsales-gptlive`/`stepsales-gemini`.
 
-1. Im Ordner `agent/`: `lk agent create` (legt einen neuen Agent an, `livekit.toml` hat bewusst keine ID). Secrets wie beim Web-Test, zusätzlich `STEPSALES_VARIANT=gptlive`, `STEPSALES_WEB_TEST=true`, `STEPSALES_AGENT_NAME=stepsales-gptlive-11`, `OPENAI_API_KEY`, gleiche `STEPSALES_VOICE` wie das laufende Deployment.
-2. Plan-Grenze prüfen: Laufen GPT-Live und Gemini schon, ist ein drittes Deployment evtl. nicht erlaubt (`maximum number of agents reached`). Dann vorübergehend Gemini pausieren oder direkt Schritt 4.
-3. Test: `lk agent simulate audio --agent-name stepsales-gptlive-11 --scenarios simulations/webtest.yaml -y` und Agent Console. In den OpenAI-Logs prüfen, dass die Session `gpt-live-1.1` meldet.
-4. Umschalten des bestehenden Deployments ohne neuen Code: `lk agent update-secrets -y --secrets STEPSALES_MODEL=gpt-live-1.1` (Backend steht dort schon auf `openai`). Zurück: `…STEPSALES_MODEL=openai/gpt-live-1`.
-5. Nach dem Umschalten das Test-Deployment löschen (`lk agent delete`, nur nach Bestätigung).
+1. Im Ordner `agent/`: `lk agent create` (neuer Agent, `livekit.toml` hat bewusst keine ID). Secrets: `STEPSALES_VARIANT=gptlive`, `STEPSALES_WEB_TEST=true`, `OPENAI_API_KEY`. Optional: `STEPSALES_VOICE` (Default `marin`), `STEPSALES_PERSONA_NAME` (Default `Amina`). Agent-Name ist automatisch `stepsales-demo-bs`.
+2. Plan-Grenze prüfen: Laufen GPT-Live und Gemini schon, ist ein drittes Deployment evtl. nicht erlaubt (`maximum number of agents reached`). Dann **nichts** am Bestand ändern, sondern mit Denis klären (Plan erhöhen oder ein Deployment pausieren).
+3. Test: `lk agent simulate audio --agent-name stepsales-demo-bs --scenarios simulations/webtest_bs.yaml -y` und Agent Console (`agentName=stepsales-demo-bs`). In den OpenAI-Logs prüfen, dass die Session `gpt-live-1.1` meldet.
+4. Stimme per Hörtest wählen: `lk agent update-secrets -y --secrets STEPSALES_VOICE=<name>` (nur dieses Deployment, `livekit.toml` der Kopie).
+5. Demo beenden: nur das Demo-Deployment löschen (`lk agent delete`, ID aus der `livekit.toml` der Kopie, nur nach Bestätigung).
 
 **Inference-Guthaben:** Am 2026-11-26 ist das Realtime-Kontingent des Projekts ausgelaufen (`Realtime (sts) credit quota exhausted`, 429). Ohne Guthaben bricht jede Session sofort ab, auch in der Agent Console. Lösung: Plan erhöhen oder auf den nächsten Abrechnungszyklus warten.
 

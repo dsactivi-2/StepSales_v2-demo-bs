@@ -19,7 +19,7 @@ Geprüft 2026-11-27:
 - Default-Modell `openai/gpt-live-1.1`, Default-Backend `openai` (eigener Key, ADR-0013).
 - `STEPSALES_GPTLIVE_BACKEND=inference` mit einem Modell, das LiveKit Inference nicht anbietet, bricht beim Start ab (fail-fast).
 - Rückweg ohne Code: `STEPSALES_MODEL=openai/gpt-live-1` (optional mit `STEPSALES_GPTLIVE_BACKEND=inference`).
-- Test neben dem laufenden Agent: optionales Secret `STEPSALES_AGENT_NAME`, nur im Web-Test erlaubt, weil n8n (`agent-tools`) und Airtable (`Leads.Agent`) nur die Standardnamen kennen.
+- Test neben dem laufenden Agent: optionales Secret `STEPSALES_AGENT_NAME` (bosnische Demo: Default `stepsales-demo-bs`, ADR-0016), nur im Web-Test erlaubt, weil n8n (`agent-tools`) und Airtable (`Leads.Agent`) nur die Standardnamen kennen.
 - `agent/livekit.toml` ohne Agent-ID, damit `lk agent deploy` das laufende Deployment nicht ersetzt.
 
 ## Konsequenzen

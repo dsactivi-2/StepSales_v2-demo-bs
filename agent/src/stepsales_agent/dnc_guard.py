@@ -25,6 +25,19 @@ _PATTERNS = [
     r"(sperren|streichen|löschen|entfernen)\s+sie\s+(bitte\s+)?(meine|unsere)\s+"
     r"(telefon)?(nummer|daten|kontaktdaten)\b",
     r"(löschen|entfernen)\s+sie\s+(bitte\s+)?(mich|uns)\s+(bitte\s+)?(aus|von)\b",
+    # Bosnisch (Demo-Kopie, ADR-0016). Immer aktiv: Leute wechseln die Sprache, und eine
+    # zusätzliche Sperre ist das kleinere Risiko. „Ne zovite me sutra“ zählt nicht.
+    r"ne\s+(zovite|zovi)\s+(me|nas)?\s*(više|nikad(a)?|ponovo)\b",
+    r"(nemojte|nemoj)\s+(me|nas)\s+(više|nikad(a)?|ponovo)\s+zvati",
+    r"(nemojte|nemoj)\s+(više|nikad(a)?|ponovo)\s+(me|nas)?\s*zvati",
+    r"(više|nikad(a)?)\s+(me|nas)\s+(ne\s+)?(zovite|zvati|zovi)",
+    r"ne\s+želim\s+(da\s+me\s+(više\s+)?zovete|(više\s+)?(poziv[ae]?|zvanja))",
+    r"prestanite\s+(me\s+|nas\s+)?(zvati|zivkati)",
+    # Objekt Pflicht, damit „izbrišite moj stari oglas“ nicht zählt
+    r"(izbrišite|obrišite|brišite|uklonite)\s+(moj|naš|moje|naše)\s+"
+    r"(broj|telefon|podatke|kontakt|kontakte)\b",
+    r"(izbrišite|obrišite|uklonite)\s+(me|nas)\s+(iz|sa|s)\s+",
+    r"(skinite|izbacite)\s+(me|nas)\s+(sa|s|iz)\s+(vaše\s+|svoje\s+)?(liste|spiska|baze)",
 ]
 _DNC = re.compile("|".join(_PATTERNS), re.IGNORECASE)
 

@@ -33,7 +33,13 @@ from .config import Settings, load_settings
 from .dnc_guard import DNC_FALLBACK_REASON, detects_dnc
 from .models import build_llm, build_vad
 from .n8n_client import ToolRejected, ToolsClient, ToolsUnavailable
-from .prompts import backend_instructions, combined_instructions, voice_instructions
+from .prompts import (
+    backend_instructions,
+    combined_instructions,
+    max_duration_nudge,
+    opening_nudge,
+    voice_instructions,
+)
 from .sales_agent import CallState, SalesAgent
 from .telemetry import setup_langfuse
 from .web_test import FakeToolsClient, default_metadata
@@ -43,14 +49,7 @@ logger = logging.getLogger("stepsales")
 CALLEE_IDENTITY = "callee"
 WRAP_UP_GRACE_S = 90.0
 WEB_TEST_JOIN_TIMEOUT_S = 120.0
-# Anstoß, wenn der Agent zuerst sprechen muss. GPT-Live hat einen knappen Anstoß wie
-# „Eröffne das Gespräch“ als Aufgabe angekündigt („Einen Moment, ich starte kurz“) und dabei die
-# KI-Offenlegung ausgelassen (Simulation #28). Daher: genau sagen, was der erste Satz enthält.
-OPENING_NUDGE = (
-    "{situation} Sprich jetzt sofort deinen ersten Satz, wie unter Gesprächsbeginn beschrieben: "
-    "deinen Namen, StepSales, dass du eine KI-Assistentin bist, und die Frage, ob du mit der "
-    "richtigen Person sprichst. Nichts ankündigen, nichts delegieren, nicht warten."
-)
+# Anstoß-Texte zum Gesprächsbeginn: prompts.opening_nudge (je Sprache, ADR-0016)
 
 
 def _sip_outcome(exc: api.SipCallError) -> str:
@@ -128,7 +127,7 @@ async def _run_call(ctx: JobContext, settings: Settings) -> None:
 
     raw_metadata = ctx.job.metadata
     if settings.web_test and not raw_metadata:
-        raw_metadata = default_metadata(ctx.room.name)
+        raw_metadata = default_metadata(ctx.room.name, settings.language)
     try:
         call: CallContext = parse_metadata(raw_metadata, room_name=ctx.room.name)
     except MetadataError as exc:
@@ -157,6 +156,7 @@ async def _run_call(ctx: JobContext, settings: Settings) -> None:
                 "langfuse.session.id": ctx.room.name,
                 "stepsales.agent": settings.agent_name,
                 "stepsales.model": settings.model,
+                "stepsales.language": settings.language,
                 "stepsales.lead_id": call.lead_id,
                 "stepsales.call_type": call.call_type,
                 "stepsales.test": call.test,
@@ -245,22 +245,14 @@ async def _run_call(ctx: JobContext, settings: Settings) -> None:
             return
         logger.info("web test participant joined")
         # im Browser gibt es kein "Hallo?" beim Abnehmen: Agent eröffnet sofort
-        session.generate_reply(
-            instructions=OPENING_NUDGE.format(situation="Die Person ist verbunden.")
-        )
+        session.generate_reply(instructions=opening_nudge(settings, "connected"))
     else:
         if not await _dial_and_detect(ctx, settings, call, session, technical):
             return
 
     async def _limit_duration() -> None:
         await asyncio.sleep(settings.max_call_seconds)
-        session.generate_reply(
-            instructions=(
-                "Die maximale Gesprächszeit ist erreicht. Fasse in einem Satz zusammen, "
-                "vereinbare den nächsten Schritt, lass das Ergebnis speichern "
-                "und verabschiede dich."
-            )
-        )
+        session.generate_reply(instructions=max_duration_nudge(settings))
         await asyncio.sleep(WRAP_UP_GRACE_S)
         technical.update(outcome="failed", reason="Maximale Gesprächsdauer überschritten")
         ctx.shutdown("max duration")
@@ -318,11 +310,7 @@ async def _dial_and_detect(
         return False
     if result.category == AMDCategory.UNCERTAIN and result.reason == "no_speech_timeout":
         # Person schweigt nach Annahme -> Agent eröffnet
-        session.generate_reply(
-            instructions=OPENING_NUDGE.format(
-                situation="Die Person hat abgenommen, sagt aber nichts."
-            )
-        )
+        session.generate_reply(instructions=opening_nudge(settings, "silent"))
     return True
 
 
