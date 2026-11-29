@@ -63,3 +63,18 @@ def test_no_hangup_while_agent_still_speaking_goodbye() -> None:
     hang.on_agent_state("speaking")
     clock.t = 60
     assert not hang.check() and calls == []
+
+
+def test_no_hangup_while_agent_thinking() -> None:
+    """GPT-Live bleibt oft in 'thinking' während Tool-Calls; Auflegen dann wäre zu früh."""
+    hang, state, clock, calls = _make()
+    state.outcome_logged = True
+    hang.check()
+    hang.on_agent_state("thinking")
+    clock.t = 60
+    assert not hang.check() and calls == []
+    hang.on_agent_state("listening")
+    clock.t = 64.9
+    assert not hang.check()
+    clock.t = 65.1
+    assert hang.check() and calls == ["hangup"]

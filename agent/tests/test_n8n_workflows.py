@@ -337,6 +337,38 @@ def test_build_dispatch_fails_closed_without_second_call_context(dispatcher_src:
     assert meta["test"] is True
 
 
+def test_build_dispatch_records_gpt_live_11_for_gptlive_agent(dispatcher_src: str) -> None:
+    """ADR-0015: n8n schreibt das Modell, das der Agent wirklich fährt, ins Anruf-Record."""
+    code = extract_js(dispatcher_src, "Build dispatch")
+    out = first_json(
+        run_node(
+            code,
+            nodes={
+                "Select calls": [
+                    {
+                        "lead_id": "recTESTLEAD000001",
+                        "phone": "+4930123456789",
+                        "room": "call-TESTLEAD000001-abc",
+                        "agent": "stepsales-gptlive",
+                        "call_type": "erstgespraech",
+                        "termin_kontext": "",
+                        "first_call_id": "",
+                    }
+                ],
+                "Find first calls": [],
+                "Reservation confirmed?": [dict(LEAD)],
+            },
+        )
+    )
+    assert out["Agent"] == "stepsales-gptlive"
+    assert out["Modell"] == "openai/gpt-live-1.1"
+    mapped = re.search(r"const MODEL = \{([^}]+)\}", code)
+    assert mapped
+    assert "stepsales-demo-bs" not in mapped.group(1)
+    assert "gpt-live-1.1" in mapped.group(1)
+    assert "gpt-live-1'" not in mapped.group(1) and 'gpt-live-1"' not in mapped.group(1)
+
+
 def test_offer_enforces_max_discount_and_computes_price(agent_tools_src: str) -> None:
     code = extract_js(agent_tools_src, "Offer: calculate")
     too_high = first_json(

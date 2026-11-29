@@ -134,4 +134,11 @@ def test_web_test_true_is_case_insensitive(monkeypatch) -> None:
 def test_default_metadata_bosnian_lead_is_fictive() -> None:
     call = parse_metadata(default_metadata(ROOM, "bs"), room_name=ROOM)
     assert call.test is True
-    assert call.lead.firma.startswith("TEST ")
+    assert call.lead.firma == "TEST Gradnja d.o.o."
+    assert call.lead.anzeigen_titel == "Rukovodilac gradilišta"
+    assert call.phone_number.startswith("+")
+
+
+def test_default_metadata_unknown_language_falls_back_to_german() -> None:
+    call = parse_metadata(default_metadata(ROOM, "hr"), room_name=ROOM)
+    assert call.lead.firma == "TEST Musterbau GmbH"

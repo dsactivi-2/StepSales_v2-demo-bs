@@ -89,3 +89,20 @@ def test_nudges_in_bosnian() -> None:
         text = opening_nudge(_bs(), situation)
         assert "AI asistentica" in text and "Ništa ne najavljuj" in text
     assert "Maksimalno trajanje" in max_duration_nudge(_bs())
+
+
+def test_second_call_carries_previous_summary() -> None:
+    ctx = parse_metadata(
+        make_metadata(call_type="zweittermin", previous_summary="Interes za paket M"),
+        room_name=ROOM,
+    )
+    text = voice_instructions(ctx, _bs(), NOW)
+    assert "Interes za paket M" in text
+    assert "drugi termin" in text.lower()
+
+
+def test_callback_opening_names_rueckruf() -> None:
+    ctx = parse_metadata(make_metadata(call_type="rueckruf"), room_name=ROOM)
+    text = voice_instructions(ctx, _bs(), NOW)
+    assert "povratni poziv" in text
+    assert "AI asistentica" in text

@@ -23,6 +23,10 @@ from stepsales_agent.main import fallback_outcome, on_conversation_item
         "Meine Nummer bitte löschen.",
         "Entfernen Sie uns bitte aus dem Verteiler.",
         "Streichen Sie meine Telefonnummer.",
+        "Sperren Sie mich bitte.",
+        "Bitte nicht nochmal anrufen.",
+        "Nicht noch mal anrufen.",
+        "Nicht erneut anrufen.",
     ],
 )
 def test_detects_clear_dnc_requests(text: str) -> None:
@@ -76,6 +80,9 @@ def test_agent_speech_never_triggers_dnc() -> None:
         "Izbrišite moj broj.",
         "Skinite nas sa liste.",
         "Obrišite naše podatke iz baze.",
+        "Ne zovi me više.",
+        "Prestanite nas zvati.",
+        "Izbrišite moj telefon.",
     ],
 )
 def test_detects_bosnian_dnc(text: str) -> None:

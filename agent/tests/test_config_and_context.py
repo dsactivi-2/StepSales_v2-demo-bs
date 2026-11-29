@@ -252,3 +252,9 @@ def test_unknown_language_fails_fast(monkeypatch) -> None:
     _env(monkeypatch, STEPSALES_VARIANT="gptlive", STEPSALES_LANGUAGE="hr", **BASE)
     with pytest.raises(ConfigError, match="STEPSALES_LANGUAGE"):
         load_settings()
+
+
+def test_invalid_max_call_seconds_fails_fast(monkeypatch) -> None:
+    _env(monkeypatch, STEPSALES_VARIANT="gemini", STEPSALES_MAX_CALL_SECONDS="kurz", **BASE)
+    with pytest.raises(ConfigError, match="STEPSALES_MAX_CALL_SECONDS"):
+        load_settings()

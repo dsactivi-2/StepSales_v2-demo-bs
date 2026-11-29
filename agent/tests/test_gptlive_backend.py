@@ -9,7 +9,7 @@ import pytest
 from conftest import make_settings
 
 from stepsales_agent.config import DEFAULT_MODELS, ConfigError, load_settings
-from stepsales_agent.models import build_llm
+from stepsales_agent.models import build_llm, build_vad
 
 
 def _env(monkeypatch: pytest.MonkeyPatch, **values: str) -> None:
@@ -67,6 +67,18 @@ def test_inference_still_allows_gpt_live_1(monkeypatch) -> None:
     )
     s = load_settings()
     assert (s.gptlive_backend, s.model) == ("inference", "openai/gpt-live-1")
+
+
+def test_inference_accepts_unprefixed_gpt_live_1(monkeypatch) -> None:
+    # Config prefixiert intern; der gespeicherte Wert bleibt der gesetzte Secret-String
+    _env(
+        monkeypatch,
+        STEPSALES_VARIANT="gptlive",
+        STEPSALES_GPTLIVE_BACKEND="inference",
+        STEPSALES_MODEL="gpt-live-1",
+    )
+    s = load_settings()
+    assert (s.gptlive_backend, s.model) == ("inference", "gpt-live-1")
 
 
 def test_agent_name_override_only_in_web_test(monkeypatch) -> None:
@@ -128,3 +140,19 @@ def test_openai_model_id_strips_inference_prefix() -> None:
     assert openai_model_id("openai/gpt-live-1") == "gpt-live-1"
     assert openai_model_id("gpt-live-1") == "gpt-live-1"
     assert openai_model_id("openai/gpt-live-1.1") == "gpt-live-1.1"
+
+
+def test_vad_only_for_gptlive(monkeypatch) -> None:
+    """GPT-Live braucht Silero-VAD für Barge-in; Gemini hat eigene Aktivitätserkennung."""
+    from stepsales_agent import models as models_mod
+
+    created: list[dict[str, str]] = []
+
+    def _fake_vad(**kwargs: str) -> str:
+        created.append(kwargs)
+        return "silero-vad"
+
+    monkeypatch.setattr(models_mod.inference, "VAD", _fake_vad)
+    assert build_vad(make_settings(variant="gptlive")) == "silero-vad"
+    assert created == [{"model": "silero"}]
+    assert build_vad(make_settings(variant="gemini")) is None
