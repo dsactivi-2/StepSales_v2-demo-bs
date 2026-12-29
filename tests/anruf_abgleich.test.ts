@@ -77,6 +77,7 @@ const faelle: [name: string, eingabe: Eingabe, erwartet: string[]][] = [
   ["Zweittermin: doppelt", { l: { waehlbar: true }, a: [anruf("second_appointment_booked")], t: [termin(), termin({ id: "T2" })] }, ["zweittermin:fehler"]],
   ["Zweittermin: verschoben zählt nicht doppelt", { l: { waehlbar: true }, a: [anruf("second_appointment_booked")], t: [termin({ status: "rescheduled" }), termin({ id: "T2" })] }, []],
   ["Zweittermin: Agent soll anrufen, Lead gesperrt", { a: [anruf("second_appointment_booked")], t: [termin()] }, ["zweittermin:fehler"]],
+  ["Zweittermin: Uhrzeit unlesbar", { l: { waehlbar: true }, a: [anruf("second_appointment_booked")], t: [termin({ start: "bald" })] }, ["zweittermin:pruefen"]],
   ["Zweittermin: führt ein Mensch", { a: [anruf("second_appointment_booked")], t: [termin({ durch: "mensch" })] }, []],
   ["Zweittermin: Agent hat nicht angerufen", { a: [anruf("second_appointment_booked", { start: ALT })], t: [termin({ start: GESTERN })] }, ["zweittermin:fehler"]],
   ["Zweittermin: Agent hat angerufen", { a: [anruf("second_appointment_booked", { start: ALT }), anruf("no_interest", { callId: "C2", typ: "zweittermin", start: GESTERN })], t: [termin({ start: GESTERN })] }, []],
