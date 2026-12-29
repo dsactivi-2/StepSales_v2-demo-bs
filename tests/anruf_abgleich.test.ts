@@ -16,6 +16,7 @@ type Eingabe = { l?: Partial<Lead>; a: Anruf[]; t?: Termin[]; m?: Mail[]; e?: Ei
 const faelle: [name: string, eingabe: Eingabe, erwartet: string[]][] = [
   ["Absage: gesperrt", { a: [anruf("no_interest")] }, []],
   ["Absage: noch wählbar", { l: { waehlbar: true }, a: [anruf("no_interest")] }, ["absage:fehler"]],
+  ["Absage „passt nicht“: gesperrt", { a: [anruf("no_fit")] }, []],
   ["Absage „passt nicht“: noch wählbar", { l: { waehlbar: true }, a: [anruf("no_fit")] }, ["absage:fehler"]],
   ["Absage: Agent ruft wieder an", { a: [anruf("no_interest", { start: ALT }), anruf("no_interest", { callId: "C2", start: GESTERN })] }, ["absage:fehler"]],
   ["Absage: Kunde ruft selbst an", { a: [anruf("no_interest", { start: ALT }), anruf("no_interest", { callId: "C2", typ: "inbound", start: GESTERN })] }, []],
@@ -80,7 +81,8 @@ const faelle: [name: string, eingabe: Eingabe, erwartet: string[]][] = [
   ["Zweittermin: Agent hat nicht angerufen", { a: [anruf("second_appointment_booked", { start: ALT })], t: [termin({ start: GESTERN })] }, ["zweittermin:fehler"]],
   ["Zweittermin: Agent hat angerufen", { a: [anruf("second_appointment_booked", { start: ALT }), anruf("no_interest", { callId: "C2", typ: "zweittermin", start: GESTERN })], t: [termin({ start: GESTERN })] }, []],
 
-  ["Falsche Person: frisch", { l: { ansprechpartnerOffen: true }, a: [anruf("wrong_person", { start: FREITAG })] }, []],
+  ["Falsche Person: nach 2 Werktagen noch in der Frist", { l: { ansprechpartnerOffen: true }, a: [anruf("wrong_person", { start: "2026-06-15T10:00:00+02:00" })] }, []],
+  ["Falsche Person: 3 Werktage gerade vorbei, Wochenende zählt nicht", { l: { ansprechpartnerOffen: true }, a: [anruf("wrong_person", { start: FREITAG })] }, ["falsche-person:fehler"]],
   ["Falsche Person: nach 3 Werktagen offen", { l: { ansprechpartnerOffen: true }, a: [anruf("wrong_person", { start: ALT })] }, ["falsche-person:fehler"]],
   ["Falsche Person: geklärt", { l: { waehlbar: true }, a: [anruf("wrong_person", { start: ALT })] }, []],
   ["Falsche Person: wählbar, aber nicht geklärt", { l: { waehlbar: true, ansprechpartnerOffen: true }, a: [anruf("wrong_person")] }, ["falsche-person:fehler"]],
