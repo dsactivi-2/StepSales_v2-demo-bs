@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "StepSales v2 – deutschsprachige Outbound-Telesales-Agents auf LiveKit (GPT-Live / Gemini Live)"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "livekit-agents~=1.8.13",
+    "livekit-agents~=1.9.7",
     "livekit-api",
     "python-dotenv>=1.0",
     "aiohttp>=3.9",
